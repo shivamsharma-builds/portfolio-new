@@ -17,6 +17,24 @@ app.use(
   }),
 );
 app.use(express.json({ limit: "8mb" }));
+
+// The backend is an API server, not the Vite frontend. Give the root URL a
+// helpful response instead of a confusing generic 404 page.
+app.get("/", (_req, res) => {
+  res.status(200).json({
+    status: "ok",
+    service: "portfolio-api",
+    message: "Portfolio API is running. Open the frontend at http://localhost:5173.",
+    endpoints: {
+      site: "/api/site",
+      health: "/api/health",
+    },
+  });
+});
+app.get("/api/health", (_req, res) => {
+  res.status(200).json({ status: "ok", service: "portfolio-api" });
+});
+
 app.use((req, res, next) => {
   if (req.path.startsWith("/api/")) return routeApi(req, res);
   return next();

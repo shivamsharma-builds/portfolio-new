@@ -9,6 +9,11 @@ This archive adds SEO metadata and crawler files while preserving the existing R
 - Separate `admin.html` Vite entry with `noindex` directives.
 - Vite multi-page build configuration and Vercel admin rewrites.
 - More descriptive alt text for the hero profile image.
+- Improved title, description and social metadata targeting the portfolio's listed development skills.
+- Expanded Person structured data with a factual description and skills/topics.
+- Added a high-priority preload hint for the hero profile image.
+- Fixed the public loading state so a failed or timed-out API request exits the spinner and shows a useful retry screen.
+- Added a dedicated CSS spinner animation with a reduced-motion fallback.
 
 ## Before deployment
 1. Review the profile/social URLs in `index.html` and confirm they are your current public profiles.
@@ -22,6 +27,8 @@ npm install
 npm run build
 npm run preview
 ```
+
+The site data request now times out after 15 seconds rather than leaving the loading screen active indefinitely. If it times out, check the `/api/site` deployment and database environment variables. The loading indicator rotates when motion is allowed by the operating system; users who request reduced motion see a stationary indicator by design.
 
 Check the build output for both `dist/index.html` and `dist/admin.html`. Confirm that your portfolio and `/admin` both load and that API/database-backed content and admin login still work.
 
@@ -40,3 +47,8 @@ Commit and push the changes to the branch connected to Vercel, or deploy the pro
 - React content is still fetched from `/api/site` after the app starts. This package does not convert the app to SSR or prerendering, since doing so safely would require a larger architecture change and testing of the database/admin flow.
 - `noindex` on `/admin` is not authentication. Keep the existing admin login and server-side authorization enabled.
 - Google controls crawling, indexing and rankings. Submission does not guarantee indexing or a particular ranking.
+
+
+## Local loading and server notes
+
+The loader animation now explicitly overrides the global reduced-motion animation reset, so the progress spinner continues rotating. The backend root (`http://localhost:5000/`) returns a JSON status response instead of a generic Not Found. Run both services with `npm run dev:full` and open the frontend at `http://localhost:5173`; the backend remains on port 5000.

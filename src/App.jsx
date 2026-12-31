@@ -51,7 +51,8 @@ function PortfolioApp() {
     refresh,
   } = useSiteData();
   const [resumeOpen, setResumeOpen] = useState(false);
-  const loading = dataLoading || !data;
+  // Do not keep the full-screen loader visible after a failed API request.
+  const loading = dataLoading || (!data && !dataError);
   useEffect(() => {
     const openResume = () => setResumeOpen(true);
     window.addEventListener("open-resume", openResume);
@@ -150,7 +151,7 @@ function PortfolioApp() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#0a0a0f] px-6">
         <div className="w-full max-w-md text-center">
-          <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-orange-500 border-t-transparent" />
+          <div className="portfolio-spinner mx-auto mb-4" role="status" aria-label="Loading portfolio" />
           <p className="font-bold text-white">
             Loading latest portfolio content...
           </p>

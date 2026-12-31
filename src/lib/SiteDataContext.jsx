@@ -97,18 +97,26 @@ export function SiteDataProvider({ children }) {
     try {
       setError("");
       const cacheBuster = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const response = await fetch(
-        `/api/site?refresh=${encodeURIComponent(cacheBuster)}`,
-        {
-          method: "GET",
-          cache: "no-store",
-          credentials: "same-origin",
-          headers: {
-            Accept: "application/json",
-            "Cache-Control": "no-cache, no-store",
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+      let response;
+      try {
+        response = await fetch(
+          `/api/site?refresh=${encodeURIComponent(cacheBuster)}`,
+          {
+            method: "GET",
+            cache: "no-store",
+            credentials: "same-origin",
+            signal: controller.signal,
+            headers: {
+              Accept: "application/json",
+              "Cache-Control": "no-cache, no-store",
+            },
           },
-        },
-      );
+        );
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
       const payload = await response.json().catch(() => null);
       if (!response.ok)
         throw new Error(
@@ -117,7 +125,11 @@ export function SiteDataProvider({ children }) {
       setData(mergeSiteData(payload));
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to load site content.",
+        err?.name === "AbortError"
+          ? "The portfolio server took too long to respond. Check your API/database connection and try again."
+          : err instanceof Error
+            ? err.message
+            : "Unable to load site content.",
       );
     } finally {
       setLoading(false);

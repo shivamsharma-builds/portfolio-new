@@ -248,3 +248,15 @@ The admin portal now has a **Choose image** upload control for profile images, p
 ## Email delivery status
 
 Contact and subscription email delivery is attempted independently for both recipients. A failure sending the owner notification no longer prevents the visitor/subscriber confirmation from being sent, and vice versa. The API response reports which recipient(s) were successfully notified.
+
+
+## Run locally (frontend + API)
+
+The portfolio has two local processes: Vite serves the website on port 5173, and Express serves API endpoints on port 5000. From the project root, run:
+
+```bash
+npm install
+npm run dev:full
+```
+
+Then open **http://localhost:5173** for the website. **http://localhost:5000** is the API server; it returns a JSON status message and is not the portfolio webpage. You can check the API at **http://localhost:5000/api/health**.

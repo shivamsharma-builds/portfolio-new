@@ -223,3 +223,31 @@ canvas {
     overflow-wrap: anywhere;
   }
 }
+
+
+/* Reliable portfolio loader. This avoids depending on utility-class generation. */
+.portfolio-spinner {
+  width: 3rem;
+  height: 3rem;
+  border: 4px solid rgba(249, 115, 22, 0.22);
+  border-top-color: #f97316;
+  border-right-color: #f97316;
+  border-radius: 50%;
+  animation: portfolio-spinner-rotate 0.8s linear infinite;
+  will-change: transform;
+}
+
+@keyframes portfolio-spinner-rotate {
+  to { transform: rotate(360deg); }
+}
+
+/* Keep a visible loading indicator without motion for reduced-motion users. */
+@media (prefers-reduced-motion: reduce) {
+  /* The loading spinner is a functional progress indicator, so keep it moving
+     even when the OS requests reduced motion. Override the global reset above. */
+  .portfolio-spinner {
+    animation: portfolio-spinner-rotate 0.8s linear infinite !important;
+    animation-duration: 0.8s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
