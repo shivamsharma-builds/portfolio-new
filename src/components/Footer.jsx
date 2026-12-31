@@ -85,14 +85,6 @@ export default function Footer() {
           >
             <FiArrowUp />
           </a>
-<a
-  href="https://shivamsharma-builds.netlify.app/"
-  target="_blank"
-  rel="noopener noreferrer"
-  aria-label="Shivam Sharma developer portfolio"
->
-  Shivam Sharma - Developer Portfolio
-</a>
         </div>
       </div>
     </footer>

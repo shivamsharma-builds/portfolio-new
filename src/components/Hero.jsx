@@ -34,9 +34,9 @@ export default function Hero() {
                 {settings.heroBadge}
               </span>
             </div>
-            <h2 className="text-2xl md:text-3xl text-gray-400 mb-6 font-light">
-  {settings.role}
-</h2>
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold mb-4">
+              Hi, I'm <span className="gradient-text">{settings.name}</span>
+            </h1>
             <h2 className="text-2xl md:text-3xl text-gray-400 mb-6 font-light">
               {settings.role}
             </h2>
@@ -92,15 +92,13 @@ export default function Hero() {
             >
               <div className="absolute inset-0 bg-orange-500 rounded-full blur-2xl opacity-50 animate-pulse" />
               <div className="relative w-72 h-72 md:w-96 md:h-96 rounded-full overflow-hidden border-4 border-orange-500/30 animate-float">
-                
-<img
-  src={settings.profileImage1}
-  alt="Shivam Sharma - Full Stack Developer"
-  className="w-full h-full object-cover"
-  fetchPriority="high"
-  decoding="async"
-/>
-
+                <img
+                  src={settings.profileImage1}
+                  alt="Shivam Sharma, computer science student and full-stack developer"
+                  className="w-full h-full object-cover"
+                  fetchPriority="high"
+                  decoding="async"
+                />
               </div>
               <div className="absolute -top-4 -right-4 glass rounded-2xl px-4 py-2 animate-bounce-slow">
                 <span className="text-2xl">💻</span>
