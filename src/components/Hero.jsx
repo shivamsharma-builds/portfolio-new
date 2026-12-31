@@ -92,12 +92,15 @@ export default function Hero() {
             >
               <div className="absolute inset-0 bg-orange-500 rounded-full blur-2xl opacity-50 animate-pulse" />
               <div className="relative w-72 h-72 md:w-96 md:h-96 rounded-full overflow-hidden border-4 border-orange-500/30 animate-float">
-                <img
-                  src={settings.profileImage1}
-                  alt="Profile"
-                  className="w-full h-full object-cover"
-                  fetchPriority="high"
-                />
+                
+<img
+  src={settings.profileImage1}
+  alt="Shivam Sharma - Full Stack Developer"
+  className="w-full h-full object-cover"
+  fetchPriority="high"
+  decoding="async"
+/>
+
               </div>
               <div className="absolute -top-4 -right-4 glass rounded-2xl px-4 py-2 animate-bounce-slow">
                 <span className="text-2xl">💻</span>
