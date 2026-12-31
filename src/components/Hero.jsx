@@ -34,9 +34,9 @@ export default function Hero() {
                 {settings.heroBadge}
               </span>
             </div>
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold mb-4">
-              Hi, I'm <span className="gradient-text">{settings.name}</span>
-            </h1>
+            <h2 className="text-2xl md:text-3xl text-gray-400 mb-6 font-light">
+  {settings.role}
+</h2>
             <h2 className="text-2xl md:text-3xl text-gray-400 mb-6 font-light">
               {settings.role}
             </h2>
