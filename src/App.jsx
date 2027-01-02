@@ -19,7 +19,8 @@ function navigateToPath(path, replace = false) {
   const cleanPath = path === "/home" ? "/" : path;
   if (replace) window.history.replaceState({}, "", cleanPath);
   else window.history.pushState({}, "", cleanPath);
-  const key = cleanPath === "/" ? "home" : cleanPath.slice(1);
+  const pathname = new URL(cleanPath, window.location.origin).pathname;
+  const key = pathname === "/" ? "home" : pathname.slice(1);
   const id = sectionPaths[key];
   if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
   window.dispatchEvent(new PopStateEvent("popstate"));
@@ -44,9 +45,18 @@ function PortfolioApp() {
     const onClick = (event) => {
       const anchor = event.target.closest?.("a[href]");
       if (!anchor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      // Keep external links, downloads, and explicit new-tab links native.
+      if (anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self")) return;
       const url = new URL(anchor.href, window.location.origin);
-      if (url.origin !== window.location.origin || !sectionPaths[url.pathname.slice(1)] && url.pathname !== "/") return;
-      event.preventDefault(); navigateToPath(url.pathname);
+      if (url.origin !== window.location.origin) return;
+
+      const pathname = url.pathname.replace(/\/+$/, "") || "/";
+      const isPortfolioSection = pathname === "/" || Boolean(sectionPaths[pathname.slice(1)]);
+      const isContentRoute = pathname === "/blog" || pathname.startsWith("/blog/") || pathname === "/socials";
+      if (!isPortfolioSection && !isContentRoute) return;
+
+      event.preventDefault();
+      navigateToPath(pathname + url.search + url.hash);
     };
     window.addEventListener("popstate", onPop); document.addEventListener("click", onClick);
     return () => { window.removeEventListener("popstate", onPop); document.removeEventListener("click", onClick); };
@@ -63,7 +73,11 @@ function PortfolioApp() {
     canonical.href = `${window.location.origin}${path}`;
   }, [path]);
   useEffect(() => {
-    if (loading || path.startsWith("/blog") || path === "/socials") return;
+    if (loading) return;
+    if (path.startsWith("/blog") || path === "/socials") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
     const id = path === "/" ? "home" : path.slice(1);
     if (sectionPaths[id]) requestAnimationFrame(() => document.getElementById(sectionPaths[id])?.scrollIntoView({ block: "start" }));
   }, [loading, path]);
