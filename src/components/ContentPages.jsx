@@ -28,7 +28,53 @@ function Markdown({ source = "" }) {
 }
 export function SocialsPage() {
   const { socials = [] } = useSiteData();
-  return <main className="min-h-screen bg-[#0a0a0f] px-6 pb-20 pt-32 text-white"><div className="mx-auto max-w-5xl"><a href="/" className="mb-8 inline-flex items-center gap-2 text-sm text-orange-400"><FiArrowLeft/> Back to portfolio</a><h1 className="text-4xl font-bold md:text-5xl">Find me <span className="gradient-text">online</span></h1><p className="mt-4 text-slate-400">Connect with me across platforms.</p><div className="mt-10 grid gap-4 sm:grid-cols-2">{socials.map((s,i)=>{const Icon=icons[String(s.icon||"").toLowerCase()]||FiExternalLink;return <a key={s.id||i} href={s.url} target="_blank" rel="noreferrer" className="glass flex items-center gap-4 rounded-2xl p-6 transition hover:-translate-y-1 hover:border-orange-500/40"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-500/10 text-2xl text-orange-400"><Icon/></span><span className="min-w-0 flex-1"><strong className="block">{s.name}</strong><span className="mt-1 block truncate text-sm text-slate-400">{s.url}</span></span><FiArrowUpRight/></a>})}</div></div></main>;
+
+  return (
+    <main className="socials-page">
+      <div className="socials-container">
+        <a href="/" className="socials-back">
+          <FiArrowLeft aria-hidden="true" />
+          <span>Back to portfolio</span>
+        </a>
+
+        <header className="socials-header">
+          <h1>
+            Find me <span className="gradient-text">online</span>
+          </h1>
+          <p>Connect with me across platforms.</p>
+        </header>
+
+        {socials.length > 0 ? (
+          <div className="socials-grid">
+            {socials.map((social, index) => {
+              const Icon = icons[String(social.icon || "").toLowerCase()] || FiExternalLink;
+              return (
+                <a
+                  key={social.id || index}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="socials-card"
+                  aria-label={`${social.name || "Social profile"} (opens in a new tab)`}
+                >
+                  <span className="socials-icon" aria-hidden="true">
+                    <Icon />
+                  </span>
+                  <span className="socials-info">
+                    <strong>{social.name || "Social profile"}</strong>
+                    <span className="socials-url">{social.url}</span>
+                  </span>
+                  <FiArrowUpRight className="socials-arrow" aria-hidden="true" />
+                </a>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="socials-empty">Social links will appear here soon.</p>
+        )}
+      </div>
+    </main>
+  );
 }
 export function BlogPage({ slug }) {
   const { blogPosts = [], featuredPosts = [] } = useSiteData();
