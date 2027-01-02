@@ -52,7 +52,7 @@ export default function Hero() {
                 <FiDownload className="text-xl" /> Download CV
               </a>
               <a
-                href="#contact"
+                href="/contact"
                 className="flex items-center gap-2 px-8 py-4 glass rounded-full text-white font-semibold hover:bg-white/10 transition-all hover:scale-105"
               >
                 <FiMail className="text-xl" /> Contact Me

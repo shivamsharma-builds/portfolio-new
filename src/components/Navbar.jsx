@@ -3,6 +3,8 @@ import { FiMenu, FiX, FiDownload } from "react-icons/fi";
 import { useSiteData } from "../lib/SiteDataContext";
 export default function Navbar() {
   const { settings, navLinks } = useSiteData();
+  const cleanHref = (href = "") => { const value = String(href); if (value.startsWith("#")) return value === "#home" ? "/" : `/${value.slice(1)}`; if (value.startsWith("/#")) return value === "/#home" ? "/" : `/${value.slice(2)}`; return value; };
+  const links = [...navLinks.map(link => ({ ...link, href: cleanHref(link.href) })), ...(!navLinks.some(link => cleanHref(link.href) === "/blog") ? [{name:"Blog",href:"/blog"}] : []), ...(!navLinks.some(link => cleanHref(link.href) === "/socials") ? [{name:"Socials",href:"/socials"}] : [])];
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -20,11 +22,11 @@ export default function Navbar() {
       className={`gsap-navbar fixed top-0 w-full z-50 transition-all duration-300 navbar-glass ${scrolled ? "py-3" : "py-5"}`}
     >
       <div className="container mx-auto px-6 flex justify-between items-center">
-        <a href="#home" className="text-2xl font-bold gradient-text">
+        <a href="/" className="text-2xl font-bold gradient-text">
           &lt;Portfolio/&gt;
         </a>
         <div className="hidden lg:flex items-center gap-6">
-          {navLinks.map((link) => (
+          {links.map((link) => (
             <a
               key={link.id || link.name}
               href={link.href}
@@ -52,7 +54,7 @@ export default function Navbar() {
       {isOpen && (
         <div className="lg:hidden glass mt-3 mx-4 rounded-2xl p-6">
           <div className="flex flex-col gap-4">
-            {navLinks.map((link) => (
+            {links.map((link) => (
               <a
                 key={link.id || link.name}
                 href={link.href}

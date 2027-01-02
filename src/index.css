@@ -251,3 +251,6 @@ canvas {
     animation-iteration-count: infinite !important;
   }
 }
+
+/* Clean section routes should not hide headings behind the fixed navigation. */
+section[id] { scroll-margin-top: 6.5rem; }

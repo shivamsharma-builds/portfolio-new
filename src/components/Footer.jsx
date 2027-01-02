@@ -9,6 +9,7 @@ export default function Footer() {
     twitter: FaTwitter,
     instagram: FaInstagram,
   };
+  const cleanHref = (href = "") => String(href).startsWith("#") ? (href === "#home" ? "/" : `/${String(href).slice(1)}`) : String(href).startsWith("/#") ? `/${String(href).slice(2)}` : href;
   const open = (e) => {
     e.preventDefault();
     window.dispatchEvent(new Event("open-resume"));
@@ -38,13 +39,15 @@ export default function Footer() {
               {navLinks.slice(0, 4).map((l) => (
                 <li key={l.id || l.name}>
                   <a
-                    href={l.href}
+                    href={cleanHref(l.href)}
                     className="text-gray-400 hover:text-orange-400 text-sm"
                   >
                     → {l.name}
                   </a>
                 </li>
               ))}
+              <li><a href="/blog" className="text-gray-400 hover:text-orange-400 text-sm">→ Blog</a></li>
+              <li><a href="/socials" className="text-gray-400 hover:text-orange-400 text-sm">→ Socials</a></li>
             </ul>
           </div>
           <div>
@@ -80,7 +83,7 @@ export default function Footer() {
             <FiHeart className="text-red-500" /> and React.
           </p>
           <a
-            href="#home"
+            href="/"
             className="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center text-white"
           >
             <FiArrowUp />

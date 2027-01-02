@@ -29,6 +29,8 @@ const sections = [
   "experience",
   "projects",
   "certificates",
+  "featuredPosts",
+  "blogPosts",
 ];
 const labels = {
   socials: "Social Links",
@@ -40,6 +42,8 @@ const labels = {
   experience: "Experience",
   projects: "Projects",
   certificates: "Certificates",
+  featuredPosts: "Featured Posts",
+  blogPosts: "Blog Posts",
 };
 const icons = {
   settings: FiSettings,
@@ -52,6 +56,8 @@ const icons = {
   experience: FiDatabase,
   projects: FiDatabase,
   certificates: FiAward,
+  featuredPosts: FiAward,
+  blogPosts: FiEdit3,
   messages: FiMail,
   subscribers: FiUsers,
 };
@@ -92,6 +98,8 @@ const templates = {
     demo: "",
     featured: false,
   },
+  featuredPosts: { title: "New Featured Post", description: "", imageUrl: "", platform: "LinkedIn", externalUrl: "", isFeatured: true },
+  blogPosts: { title: "New Blog Post", slug: "", description: "", markdownContent: "", coverImage: "", category: "Development", tags: [], published: false, githubUrl: "", githubRepo: "", githubFilePath: "" },
   certificates: {
     title: "New Certificate",
     issuer: "",
@@ -499,6 +507,30 @@ function Fields({ section, value, setValue }) {
         />
       </div>
     );
+  if (section === "featuredPosts")
+    return (
+      <div className="grid gap-4 md:grid-cols-2">
+        <Input label="Post title" value={value.title} onChange={(v) => set("title", v)} />
+        <Input label="Platform (LinkedIn, GitHub, X, etc.)" value={value.platform} onChange={(v) => set("platform", v)} />
+        <div className="md:col-span-2"><Textarea label="Description / caption" value={value.description} onChange={(v) => set("description", v)} rows={3} /></div>
+        <Input label="Post URL" value={value.externalUrl} onChange={(v) => set("externalUrl", v)} />
+        <Input label="Image URL" value={value.imageUrl} onChange={(v) => set("imageUrl", v)} />
+        <Toggle label="Show as featured" value={value.isFeatured} onChange={(v) => set("isFeatured", v)} />
+      </div>
+    );
+  if (section === "blogPosts")
+    return (
+      <div className="grid gap-4 md:grid-cols-2">
+        <Input label="Title" value={value.title} onChange={(v) => set("title", v)} />
+        <Input label="URL slug" value={value.slug} onChange={(v) => set("slug", v)} placeholder="my-first-blog" />
+        <Input label="Category" value={value.category} onChange={(v) => set("category", v)} />
+        <Input label="Cover image URL" value={value.coverImage} onChange={(v) => set("coverImage", v)} />
+        <div className="md:col-span-2"><Textarea label="Short description" value={value.description} onChange={(v) => set("description", v)} rows={2} /></div>
+        <div className="md:col-span-2"><Textarea label="Markdown content" value={value.markdownContent} onChange={(v) => set("markdownContent", v)} rows={14} help="Supports headings, paragraphs, lists, links, inline code and fenced code blocks." /></div>
+        <Input label="GitHub source URL" value={value.githubUrl} onChange={(v) => set("githubUrl", v)} />
+        <Toggle label="Published on website" value={value.published} onChange={(v) => set("published", v)} />
+      </div>
+    );
   if (section === "navLinks")
     return (
       <div className="grid gap-4 md:grid-cols-2">
@@ -768,6 +800,28 @@ function SectionEditor({ section, items, onRefresh }) {
     [draft, setDraft] = useState(null),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
+  const [githubRawUrl, setGithubRawUrl] = useState("");
+  const [importing, setImporting] = useState(false);
+  const importGithubMarkdown = async () => {
+    setImporting(true); setNotice("");
+    try {
+      const url = githubRawUrl.trim();
+      if (!/^https:\/\/raw\.githubusercontent\.com\//i.test(url)) throw new Error("Paste a raw.githubusercontent.com Markdown URL.");
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`GitHub returned ${response.status}. Check that the repository and file are public.`);
+      const markdownContent = await response.text();
+      if (!markdownContent.trim()) throw new Error("The Markdown file is empty.");
+      const match = markdownContent.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
+      const meta = {};
+      if (match) for (const line of match[1].split("\n")) { const m = line.match(/^([\w-]+):\s*(.*)$/); if (m) meta[m[1]] = m[2].replace(/^['"]|['"]$/g, ""); }
+      const title = meta.title || markdownContent.match(/^#\s+(.+)$/m)?.[1] || url.split("/").pop().replace(/\.md$/i, "").replace(/[-_]/g," ");
+      const slug = meta.slug || title.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+      const pathParts = url.split("/");
+      const githubUrl = `https://github.com/${pathParts[3]}/${pathParts[4]}/blob/${pathParts[5]}/${pathParts.slice(6).join("/")}`;
+      await api("/api/admin/content", { method:"POST", body:JSON.stringify({ section:"blogPosts", position:items.length, data:{ title, slug, description:meta.description || "", category:meta.category || "Development", coverImage:meta.coverImage || "", markdownContent, githubUrl, githubRepo:pathParts.slice(3,5).join("/"), githubFilePath:pathParts.slice(6).join("/"), published:false, publishedAt:meta.date || "" } }) });
+      setGithubRawUrl(""); setNotice("Markdown imported as a draft. Edit it and enable Published to make it live."); await onRefresh();
+    } catch (e) { setNotice(e.message); } finally { setImporting(false); }
+  };
   const begin = (item) => {
     if (section === "additionalSkills") {
       const next =
@@ -894,6 +948,13 @@ function SectionEditor({ section, items, onRefresh }) {
       title={labels[section]}
       subtitle="Add, edit, reorder or remove content. Every save is persisted in PostgreSQL."
     >
+      {section === "blogPosts" && (
+        <div className="mb-5 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+          <h3 className="font-semibold text-white">Import from public GitHub Markdown</h3>
+          <p className="mb-3 mt-1 text-xs text-slate-400">Paste a raw file URL, for example https://raw.githubusercontent.com/owner/repo/main/posts/my-post.md. Imported posts are saved as drafts.</p>
+          <div className="flex flex-col gap-2 sm:flex-row"><input value={githubRawUrl} onChange={e=>setGithubRawUrl(e.target.value)} placeholder="https://raw.githubusercontent.com/.../post.md" className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"/><Button onClick={importGithubMarkdown} disabled={importing || !githubRawUrl.trim()} className="bg-orange-500 text-white">{importing ? "Importing…" : "Import Markdown"}</Button></div>
+        </div>
+      )}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-slate-500">
           {items.length} {items.length === 1 ? "item" : "items"}
@@ -904,7 +965,7 @@ function SectionEditor({ section, items, onRefresh }) {
           className="bg-orange-500 text-white hover:bg-orange-500"
         >
           <FiPlus className="mr-2 inline" />
-          Add {section === "additionalSkills" ? "skill" : "item"}
+          Add {section === "additionalSkills" ? "skill" : section === "blogPosts" || section === "featuredPosts" ? "post" : "item"}
         </Button>
       </div>
       {notice && (

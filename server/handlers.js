@@ -14,38 +14,41 @@ import {
 } from "./email.js";
 import { seedContent } from "./seed.js";
 
+function blogData(row) {
+  return {
+    title: row.title, slug: row.slug, description: row.description,
+    markdownContent: row.markdown_content, coverImage: row.cover_image,
+    category: row.category, tags: row.tags || [], githubUrl: row.github_url,
+    githubRepo: row.github_repo, githubFilePath: row.github_file_path,
+    published: row.published, publishedAt: row.published_at,
+    createdAt: row.created_at, updatedAt: row.updated_at,
+  };
+}
+function featuredData(row) {
+  return {
+    title: row.title, description: row.description, imageUrl: row.image_url,
+    platform: row.platform, externalUrl: row.external_url,
+    isFeatured: row.is_featured, createdAt: row.created_at, updatedAt: row.updated_at,
+  };
+}
+function makeSlug(value) {
+  return String(value || "post").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "post";
+}
+
 export async function publicSite(_req, res) {
-  res.setHeader(
-    "Cache-Control",
-    "no-store, no-cache, must-revalidate, proxy-revalidate",
-  );
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.setHeader("Pragma", "no-cache");
   await initializeDatabase();
   // Seed only empty tables. Never overwrite content after an admin edit.
   await seedContent(false);
-  const settings = await dbQuery("SELECT data FROM site_settings WHERE id = 1");
-  const items = await dbQuery(
-    "SELECT section, id, data FROM content_items ORDER BY section, position, id",
-  );
-  const result = {
-    settings: settings.rows[0]?.data || {},
-    socials: [],
-    navLinks: [],
-    stats: [],
-    skills: [],
-    additionalSkills: [],
-    education: [],
-    experience: [],
-    projects: [],
-    certificates: [],
-  };
-  for (const row of items.rows)
-    if (result[row.section])
-      result[row.section].push(
-        row.data && typeof row.data === "object" && !Array.isArray(row.data)
-          ? { id: row.id, ...row.data }
-          : { id: row.id, value: row.data },
-      );
+  const [settings, items, blogs, featured] = await Promise.all([
+    dbQuery("SELECT data FROM site_settings WHERE id = 1"),
+    dbQuery("SELECT section, id, data FROM content_items WHERE section NOT IN ('blogPosts', 'featuredPosts') ORDER BY section, position, id"),
+    dbQuery("SELECT * FROM blog_posts WHERE published = TRUE ORDER BY position, id"),
+    dbQuery("SELECT * FROM featured_posts ORDER BY position, id"),
+  ]);
+  const result = { settings: settings.rows[0]?.data || {}, socials: [], navLinks: [], stats: [], skills: [], additionalSkills: [], education: [], experience: [], projects: [], certificates: [], featuredPosts: featured.rows.map(row => ({ id: row.id, ...featuredData(row) })), blogPosts: blogs.rows.map(row => ({ id: row.id, ...blogData(row) })) };
+  for (const row of items.rows) if (result[row.section]) result[row.section].push(row.data && typeof row.data === "object" && !Array.isArray(row.data) ? { ...row.data, id: row.id } : { id: row.id, value: row.data });
   return res.json(result);
 }
 
@@ -91,19 +94,24 @@ export async function adminContent(req, res) {
     "experience",
     "projects",
     "certificates",
+    "featuredPosts",
+    "blogPosts",
   ]);
   if (req.method === "GET") {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     const settings = await dbQuery(
       "SELECT data FROM site_settings WHERE id = 1",
     );
-    const items = await dbQuery(
-      "SELECT id, section, position, data, created_at, updated_at FROM content_items ORDER BY section, position, id",
-    );
-    return res.json({
-      settings: settings.rows[0]?.data || {},
-      items: items.rows,
-    });
+    const [items, blogs, featured] = await Promise.all([
+      dbQuery("SELECT id, section, position, data, created_at, updated_at FROM content_items WHERE section NOT IN ('blogPosts', 'featuredPosts') ORDER BY section, position, id"),
+      dbQuery("SELECT * FROM blog_posts ORDER BY position, id"),
+      dbQuery("SELECT * FROM featured_posts ORDER BY position, id"),
+    ]);
+    const dedicated = [
+      ...blogs.rows.map(row => ({ id: row.id, section: "blogPosts", position: row.position, data: blogData(row), created_at: row.created_at, updated_at: row.updated_at })),
+      ...featured.rows.map(row => ({ id: row.id, section: "featuredPosts", position: row.position, data: featuredData(row), created_at: row.created_at, updated_at: row.updated_at })),
+    ];
+    return res.json({ settings: settings.rows[0]?.data || {}, items: [...items.rows, ...dedicated].sort((a,b) => a.section.localeCompare(b.section) || a.position-b.position || a.id-b.id) });
   }
   if (req.method === "PUT" && section === "settings") {
     const data = body.data && typeof body.data === "object" ? body.data : {};
@@ -115,6 +123,49 @@ export async function adminContent(req, res) {
   }
   if (!allowed.has(section))
     return res.status(400).json({ error: "Invalid content section." });
+
+  if (section === "blogPosts" || section === "featuredPosts") {
+    const blog = section === "blogPosts";
+    const table = blog ? "blog_posts" : "featured_posts";
+    const data = body.data && typeof body.data === "object" ? body.data : {};
+    if (req.method === "POST") {
+      const position = Number.isFinite(Number(body.position)) ? Number(body.position) : 999999;
+      const title = clean(data.title, 300) || "Untitled post";
+      let result;
+      if (blog) {
+        const slug = makeSlug(data.slug || title);
+        result = await dbQuery("INSERT INTO blog_posts (position,title,slug,description,markdown_content,cover_image,category,tags,github_url,github_repo,github_file_path,published,published_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13) RETURNING *", [position,title,slug,String(data.description||""),String(data.markdownContent||""),String(data.coverImage||""),String(data.category||"Development"),JSON.stringify(Array.isArray(data.tags)?data.tags:[]),String(data.githubUrl||""),String(data.githubRepo||""),String(data.githubFilePath||""),data.published===true,String(data.publishedAt||"")]);
+        return res.status(201).json({ id: result.rows[0].id, section, position, data: blogData(result.rows[0]) });
+      }
+      result = await dbQuery("INSERT INTO featured_posts (position,title,description,image_url,platform,external_url,is_featured) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *", [position,title,String(data.description||""),String(data.imageUrl||""),String(data.platform||"LinkedIn"),String(data.externalUrl||data.url||""),data.isFeatured!==false]);
+      return res.status(201).json({ id: result.rows[0].id, section, position, data: featuredData(result.rows[0]) });
+    }
+    if (req.method === "PATCH") {
+      const id = Number(body.id);
+      if (!id) return res.status(400).json({ error: "Item id is required." });
+      const position = body.position == null ? null : Number(body.position);
+      if (position !== null && !Number.isInteger(position)) return res.status(400).json({ error: "Position must be an integer." });
+      let result;
+      if (blog) {
+        const title = clean(data.title,300) || "Untitled post";
+        result = await dbQuery("UPDATE blog_posts SET position=COALESCE($1,position),title=$2,slug=$3,description=$4,markdown_content=$5,cover_image=$6,category=$7,tags=$8::jsonb,github_url=$9,github_repo=$10,github_file_path=$11,published=$12,published_at=$13,updated_at=NOW() WHERE id=$14 RETURNING *", [position,title,makeSlug(data.slug||title),String(data.description||""),String(data.markdownContent||""),String(data.coverImage||""),String(data.category||"Development"),JSON.stringify(Array.isArray(data.tags)?data.tags:[]),String(data.githubUrl||""),String(data.githubRepo||""),String(data.githubFilePath||""),data.published===true,String(data.publishedAt||""),id]);
+        if (!result.rowCount) return res.status(404).json({ error: "Item not found." });
+        return res.json({ id, section, position: result.rows[0].position, data: blogData(result.rows[0]) });
+      }
+      result = await dbQuery("UPDATE featured_posts SET position=COALESCE($1,position),title=$2,description=$3,image_url=$4,platform=$5,external_url=$6,is_featured=$7,updated_at=NOW() WHERE id=$8 RETURNING *", [position,clean(data.title,300)||"Untitled post",String(data.description||""),String(data.imageUrl||""),String(data.platform||"LinkedIn"),String(data.externalUrl||data.url||""),data.isFeatured!==false,id]);
+      if (!result.rowCount) return res.status(404).json({ error: "Item not found." });
+      return res.json({ id, section, position: result.rows[0].position, data: featuredData(result.rows[0]) });
+    }
+    if (req.method === "DELETE") {
+      const id = Number(body.id);
+      if (!id) return res.status(400).json({ error: "Item id is required." });
+      const result = await dbQuery(`DELETE FROM ${table} WHERE id=$1 RETURNING id`, [id]);
+      if (!result.rowCount) return res.status(404).json({ error: "Item not found." });
+      await dbQuery(`WITH ordered AS (SELECT id, ROW_NUMBER() OVER (ORDER BY position,id)-1 AS new_position FROM ${table}) UPDATE ${table} t SET position=ordered.new_position FROM ordered WHERE t.id=ordered.id`);
+      return res.json({ success: true });
+    }
+    return res.status(405).json({ error: `Method ${req.method} not allowed.` });
+  }
 
   if (req.method === "POST") {
     const data =

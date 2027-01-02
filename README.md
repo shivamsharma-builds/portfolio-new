@@ -260,3 +260,13 @@ npm run dev:full
 ```
 
 Then open **http://localhost:5173** for the website. **http://localhost:5000** is the API server; it returns a JSON status message and is not the portfolio webpage. You can check the API at **http://localhost:5000/api/health**.
+
+## Clean routes, blog and featured posts
+
+The portfolio keeps its existing one-page layout while exposing clean section URLs. Navigation to About, Skills, Education, Experience, Projects, Certificates and Contact updates the address to `/about`, `/skills`, `/education`, `/experience`, `/projects`, `/certificates` and `/contact` (without hash fragments). `/blog` lists published articles, `/blog/:slug` opens an article, and `/socials` displays the social profiles managed in the admin dashboard. Vercel rewrites serve the React app for these routes on direct visits and refreshes.
+
+### Admin publishing
+
+Open `/admin` and sign in with the existing admin account. The new **Featured Posts** area manages external posts from LinkedIn, GitHub, X and other platforms. The new **Blog Posts** area supports manual Markdown entry and importing a public GitHub Markdown file. For GitHub import, paste the file's `raw.githubusercontent.com` URL. Imported posts are saved as drafts; edit the details and enable **Published on website** to make them visible. Frontmatter fields `title`, `slug`, `description`, `category`, `coverImage` and `date` are recognized when present.
+
+Blog posts and featured posts are stored in dedicated PostgreSQL tables (`blog_posts` and `featured_posts`). Existing portfolio content remains in `content_items`; the database initializer includes an idempotent migration for any older blog/featured rows that may have been saved there. Unpublished blog drafts are not returned by the public site API.

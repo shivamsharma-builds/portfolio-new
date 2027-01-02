@@ -80,8 +80,10 @@ function mergeSiteData(remote) {
     "experience",
     "projects",
     "certificates",
+    "featuredPosts",
+    "blogPosts",
   ]) {
-    result[section] = arrayOr(remote[section], defaultSite[section]).map(
+    result[section] = arrayOr(remote[section], defaultSite[section] || []).map(
       (item, index) => normalizeItem(section, item, index),
     );
   }

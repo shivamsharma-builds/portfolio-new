@@ -97,7 +97,7 @@ export default function Contact() {
       `tel:${settings.phone.replace(/\s+/g, "")}`,
       FiPhone,
     ],
-    ["Location", settings.location, "#contact", FiMapPin],
+    ["Location", settings.location, "/contact", FiMapPin],
     ["Available", settings.availabilityHours, "#contact", FiClock],
   ];
   return (

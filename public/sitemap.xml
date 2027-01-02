@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://shivamsharma-builds.vercel.app/</loc>
-  </url>
+  <url><loc>https://shivamsharma-builds.netlify.app/</loc></url>
+  <url><loc>https://shivamsharma-builds.netlify.app/about</loc></url>
+  <url><loc>https://shivamsharma-builds.netlify.app/skills</loc></url>
+  <url><loc>https://shivamsharma-builds.netlify.app/education</loc></url>
+  <url><loc>https://shivamsharma-builds.netlify.app/experience</loc></url>
+  <url><loc>https://shivamsharma-builds.netlify.app/projects</loc></url>
+  <url><loc>https://shivamsharma-builds.netlify.app/certificates</loc></url>
+  <url><loc>https://shivamsharma-builds.netlify.app/blog</loc></url>
+  <url><loc>https://shivamsharma-builds.netlify.app/socials</loc></url>
+  <url><loc>https://shivamsharma-builds.netlify.app/contact</loc></url>
 </urlset>

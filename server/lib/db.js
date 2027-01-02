@@ -108,6 +108,49 @@ export async function initializeDatabase() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS content_items_section_position_idx ON content_items(section, position, id);
+    -- Dedicated publishing tables are created below; existing content_items remain untouched.
+    CREATE TABLE IF NOT EXISTS blog_posts (
+      id BIGSERIAL PRIMARY KEY,
+      position INTEGER NOT NULL DEFAULT 0,
+      title TEXT NOT NULL,
+      slug TEXT NOT NULL UNIQUE,
+      description TEXT NOT NULL DEFAULT '',
+      markdown_content TEXT NOT NULL DEFAULT '',
+      cover_image TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL DEFAULT 'Development',
+      tags JSONB NOT NULL DEFAULT '[]'::jsonb,
+      github_url TEXT NOT NULL DEFAULT '',
+      github_repo TEXT NOT NULL DEFAULT '',
+      github_file_path TEXT NOT NULL DEFAULT '',
+      published BOOLEAN NOT NULL DEFAULT FALSE,
+      published_at TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS blog_posts_published_position_idx ON blog_posts(published, position, id);
+    CREATE TABLE IF NOT EXISTS featured_posts (
+      id BIGSERIAL PRIMARY KEY,
+      position INTEGER NOT NULL DEFAULT 0,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      image_url TEXT NOT NULL DEFAULT '',
+      platform TEXT NOT NULL DEFAULT 'LinkedIn',
+      external_url TEXT NOT NULL DEFAULT '',
+      is_featured BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS featured_posts_position_idx ON featured_posts(position, id);
+    -- One-time, idempotent migration for any older blog/featured records that
+    -- may already have been saved in content_items by an earlier admin version.
+    INSERT INTO blog_posts (id, position, title, slug, description, markdown_content, cover_image, category, tags, github_url, github_repo, github_file_path, published, published_at, created_at, updated_at)
+      SELECT id, position, COALESCE(NULLIF(data->>'title',''), 'Untitled post'), COALESCE(NULLIF(data->>'slug',''), 'legacy-' || id::text), COALESCE(data->>'description',''), COALESCE(data->>'markdownContent',''), COALESCE(data->>'coverImage',''), COALESCE(data->>'category','Development'), COALESCE(data->'tags','[]'::jsonb), COALESCE(data->>'githubUrl',''), COALESCE(data->>'githubRepo',''), COALESCE(data->>'githubFilePath',''), COALESCE(data->>'published','false') = 'true', COALESCE(data->>'publishedAt',''), created_at, updated_at
+      FROM content_items WHERE section = 'blogPosts' ON CONFLICT DO NOTHING;
+    INSERT INTO featured_posts (id, position, title, description, image_url, platform, external_url, is_featured, created_at, updated_at)
+      SELECT id, position, COALESCE(NULLIF(data->>'title',''), 'Untitled post'), COALESCE(data->>'description',''), COALESCE(data->>'imageUrl',''), COALESCE(data->>'platform','LinkedIn'), COALESCE(data->>'externalUrl', data->>'url',''), COALESCE(data->>'isFeatured','true') = 'true', created_at, updated_at
+      FROM content_items WHERE section = 'featuredPosts' ON CONFLICT DO NOTHING;
+    SELECT setval(pg_get_serial_sequence('blog_posts','id'), COALESCE((SELECT MAX(id) FROM blog_posts),1), EXISTS(SELECT 1 FROM blog_posts));
+    SELECT setval(pg_get_serial_sequence('featured_posts','id'), COALESCE((SELECT MAX(id) FROM featured_posts),1), EXISTS(SELECT 1 FROM featured_posts));
     CREATE TABLE IF NOT EXISTS contact_messages (
       id BIGSERIAL PRIMARY KEY,
       name VARCHAR(100) NOT NULL,

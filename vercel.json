@@ -2,21 +2,21 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "functions": {
-    "api/*.js": {
-      "maxDuration": 15
-    },
-    "api/admin/*.js": {
-      "maxDuration": 15
-    }
+    "api/*.js": { "maxDuration": 15 },
+    "api/admin/*.js": { "maxDuration": 15 }
   },
   "rewrites": [
-    {
-      "source": "/admin",
-      "destination": "/admin.html"
-    },
-    {
-      "source": "/admin/:path*",
-      "destination": "/admin.html"
-    }
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin/:path*", "destination": "/admin.html" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/skills", "destination": "/index.html" },
+    { "source": "/education", "destination": "/index.html" },
+    { "source": "/experience", "destination": "/index.html" },
+    { "source": "/projects", "destination": "/index.html" },
+    { "source": "/certificates", "destination": "/index.html" },
+    { "source": "/contact", "destination": "/index.html" },
+    { "source": "/socials", "destination": "/index.html" },
+    { "source": "/blog", "destination": "/index.html" },
+    { "source": "/blog/:slug", "destination": "/index.html" }
   ]
 }
